@@ -9,6 +9,7 @@ from bot.signup.storage import (
 )
 
 from bot.event_manager import find_signup_channel
+from bot.discord_utils import find_bot_message, get_text_channel
 
 from bot.config import REMINDER_INTERVAL_HOURS
 
@@ -19,12 +20,7 @@ REMINDER_INTERVALS = {
 
 async def find_reminder_message(channel, event_id: str):
     marker = f"signup-reminder-event-id:{event_id}"
-
-    async for message in channel.history(limit=500):
-        if message.author.bot and message.content.startswith(marker):
-            return message
-
-    return None
+    return await find_bot_message(channel, marker)
 
 
 def create_reminder_content(event_id: str, sent: dict) -> str:
@@ -143,23 +139,14 @@ async def send_event_reminder(bot, event, reminder_key: str):
     )
 
     channel_id = find_signup_channel(event.name)
-    channel = bot.get_channel(channel_id)
+
+    channel = await get_text_channel(
+        bot,
+        channel_id,
+        purpose="reminder channel"
+    )
 
     if channel is None:
-        try:
-            channel = await bot.fetch_channel(channel_id)
-        except discord.NotFound:
-            print(f"ERROR: Reminder channel not found: {channel_id}")
-            return
-        except discord.Forbidden:
-            print(f"ERROR: No access to reminder channel: {channel_id}")
-            return
-        except discord.HTTPException as error:
-            print(f"ERROR fetching reminder channel: {error}")
-            return
-
-    if not isinstance(channel, discord.TextChannel):
-        print(f"ERROR: Invalid reminder channel: {channel_id}")
         return
 
     start_timestamp = int(event.start_time.timestamp())

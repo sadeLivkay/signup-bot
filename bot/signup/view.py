@@ -2,12 +2,10 @@ import asyncio
 import discord
 
 from bot.config import STATUS_INFO
-
 from bot.signup.storage import (
     get_or_create_storage_message,
     update_storage_message,
 )
-
 from bot.signup.embed import (
     parse_signup_data,
     update_signup_embed,
@@ -27,7 +25,7 @@ class SignupView(discord.ui.View):
 
         return self._locks[message_id]
 
-    async def get_signup_data(self, interaction: discord.Interaction):
+    def get_signup_data(self, interaction: discord.Interaction):
         if not interaction.message or not interaction.message.embeds:
             return None
 
@@ -54,7 +52,7 @@ class SignupView(discord.ui.View):
         await interaction.response.defer(ephemeral=True)
 
         async with lock:
-            result = await self.get_signup_data(interaction)
+            result = self.get_signup_data(interaction)
 
             if result is None:
                 await interaction.followup.send(
@@ -124,42 +122,53 @@ class SignupView(discord.ui.View):
         interaction: discord.Interaction,
         selected_status: str,
     ):
+        if not interaction.message:
+            await interaction.response.send_message(
+                "Could not find the signup message.",
+                ephemeral=True,
+            )
+            return
+
         await interaction.response.defer(ephemeral=True)
 
-        result = await self.get_signup_data(interaction)
+        message_id = interaction.message.id
+        lock = self.get_message_lock(message_id)
 
-        if result is None:
-            await interaction.followup.send(
-                "This message is not a valid signup panel.",
-                ephemeral=True,
+        async with lock:
+            result = self.get_signup_data(interaction)
+
+            if result is None:
+                await interaction.followup.send(
+                    "This message is not a valid signup panel.",
+                    ephemeral=True,
+                )
+                return
+
+            event_id = result
+
+            storage_message, participants = (
+                await get_or_create_storage_message(
+                    interaction.client,
+                    event_id,
+                )
             )
-            return
 
-        event_id = result
+            if storage_message is None:
+                await interaction.followup.send(
+                    "Could not access the signup data storage.",
+                    ephemeral=True,
+                )
+                return
 
-        storage_message, participants = (
-            await get_or_create_storage_message(
-                interaction.client,
-                event_id,
+            embed = interaction.message.embeds[0].copy()
+            update_signup_embed(embed, event_id, participants)
+
+            await interaction.message.edit(
+                embed=embed,
+                view=self,
             )
-        )
 
-        if storage_message is None:
-            await interaction.followup.send(
-                "Could not access the signup data storage.",
-                ephemeral=True,
-            )
-            return
-
-        embed = interaction.message.embeds[0].copy()
-        update_signup_embed(embed, event_id, participants)
-
-        await interaction.message.edit(
-            embed=embed,
-            view=self,
-        )
-
-        user_ids = participants[selected_status]
+            user_ids = participants[selected_status]
 
         if not user_ids:
             content = (
@@ -170,7 +179,7 @@ class SignupView(discord.ui.View):
             guild = interaction.guild
             names = []
 
-            for user_id in user_ids[:60]:
+            for user_id in user_ids[:10]:
                 member = guild.get_member(user_id) if guild else None
 
                 if member is None and guild:

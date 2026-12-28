@@ -5,15 +5,18 @@ from bot.config import STATUS_INFO
 def create_event_embed(event):
     start_timestamp = int(event.start_time.timestamp())
 
-    time_text = f"<t:{start_timestamp}:F>"
+    time_text = f"Date: <t:{start_timestamp}:d>\n Start: <t:{start_timestamp}:t>"
 
     if event.end_time:
         end_timestamp = int(event.end_time.timestamp())
-        time_text += f"\nUntil <t:{end_timestamp}:t>"
+        time_text += f"   End: <t:{end_timestamp}:t>"
 
     embed = discord.Embed(
         title=event.name,
-        description="Select your availability using the buttons below.",
+        description=(
+            f"[open **{event.name}** description]({event.url})\n\n"
+            "Select your availability using the buttons below."
+        ),
         color=discord.Color.blue()
     )
 
@@ -41,35 +44,17 @@ def parse_signup_data(footer_text: str):
 
 def update_signup_embed(embed: discord.Embed, event_id: str, participants: dict):
 
-    for status, info in STATUS_INFO.items():
+    for index, (status, info) in enumerate(STATUS_INFO.items()):
         field_name = f"{info['emoji']} {info['label']}"
         count = len(participants[status])
 
-        existing_index = next(
-            (
-                index
-                for index, field in enumerate(embed.fields)
-                if field.name == field_name
-            ),
-            None,
+        embed.set_field_at(
+            index,
+            name=field_name,
+            value=str(count),
+            inline=True,
         )
 
-        if existing_index is None:
-            embed.add_field(
-                name=field_name,
-                value=str(count),
-                inline=True,
-            )
-        else:
-            embed.set_field_at(
-                existing_index,
-                name=field_name,
-                value=str(count),
-                inline=True,
-            )
-
-    embed.set_footer(
-        text=f"signup-event-id:{event_id}"
-    )
+    embed.set_footer(text=f"signup-event-id:{event_id}")
 
     return embed

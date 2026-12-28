@@ -7,15 +7,13 @@ from bot.signup_manager import (
     delete_signup_post
 )
 from bot.signup.view import SignupView
-
 from bot.reminder_manager import start_reminder_scheduler
-
 from bot.config import GUILD_ID
-
 
 load_dotenv()
 
 TOKEN = os.getenv("DISCORD_TOKEN")
+
 
 class SignupBot(discord.Client):
 

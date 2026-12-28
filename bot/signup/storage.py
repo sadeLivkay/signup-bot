@@ -1,49 +1,19 @@
-import discord
-
 from bot.config import SIGNUP_DATA_CHANNEL_ID
+
+from bot.discord_utils import get_text_channel, find_bot_message
+
 
 
 async def get_storage_channel(bot):
-    print(f"Looking for storage channel: {SIGNUP_DATA_CHANNEL_ID}")
-
-    channel = bot.get_channel(SIGNUP_DATA_CHANNEL_ID)
-
-    if channel is None:
-        print("Channel not found in cache. Fetching from Discord...")
-
-        try:
-            channel = await bot.fetch_channel(SIGNUP_DATA_CHANNEL_ID)
-            print(f"Fetched channel: {channel.name}")
-
-        except discord.NotFound:
-            print("ERROR: Channel ID does not exist.")
-            return None
-
-        except discord.Forbidden:
-            print("ERROR: Bot has no access to this channel.")
-            return None
-
-        except discord.HTTPException as error:
-            print(f"ERROR fetching channel: {error}")
-            return None
-
-    if not isinstance(channel, discord.TextChannel):
-        print(f"ERROR: Wrong channel type: {type(channel)}")
-        return None
-
-    print(f"Storage channel accessible: #{channel.name}")
-    return channel
-
+    return await get_text_channel(
+        bot,
+        SIGNUP_DATA_CHANNEL_ID,
+        purpose="storage channel"
+    )
 
 async def find_storage_message(channel, event_id: str):
     marker = f"signup-data-event-id:{event_id}"
-
-    async for message in channel.history(limit=500):
-        if message.author.bot and message.content.startswith(marker):
-            return message
-
-    return None
-
+    return await find_bot_message(channel, marker)
 
 def create_storage_content(event_id: str, participants: dict) -> str:
     return (
@@ -52,7 +22,6 @@ def create_storage_content(event_id: str, participants: dict) -> str:
         f"|u:{','.join(map(str, participants['unavailable']))}"
         f"|b:{','.join(map(str, participants['backup']))}"
     )
-
 
 def parse_storage_content(content: str):
     if not content.startswith("signup-data-event-id:"):
@@ -88,16 +57,13 @@ def parse_storage_content(content: str):
 
     return event_id, participants
 
-
 async def create_storage_message(channel, event_id: str, participants: dict):
     content = create_storage_content(event_id, participants)
     return await channel.send(content)
 
-
 async def update_storage_message(message, event_id: str, participants: dict):
     content = create_storage_content(event_id, participants)
     await message.edit(content=content)
-
 
 async def delete_storage_message(bot, event_id: str):
     channel = await get_storage_channel(bot)
@@ -110,7 +76,6 @@ async def delete_storage_message(bot, event_id: str):
     if message:
         await message.delete()
         print(f"Deleted storage data for event {event_id}.")
-
 
 async def get_or_create_storage_message(bot, event_id: str):
     channel = await get_storage_channel(bot)
