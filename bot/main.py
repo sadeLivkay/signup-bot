@@ -10,11 +10,12 @@ from bot.reaction_manager import SignupView
 
 from bot.reminder_manager import start_reminder_scheduler
 
+from bot.config import GUILD_ID
+
 
 load_dotenv()
 
 TOKEN = os.getenv("DISCORD_TOKEN")
-GUILD_ID = int(os.getenv("GUILD_ID", "0"))
 
 class SignupBot(discord.Client):
 
@@ -37,17 +38,22 @@ class SignupBot(discord.Client):
         print(f"Logged in as: {self.user}")
         print(f"Bot ID: {self.user.id}")
 
-        guild = self.get_guild(GUILD_ID)
+        if self.startup_sync_complete:
+            return
 
-        if guild:
-            print(f"Connected to server: {guild.name}")
-            if not self.startup_sync_complete:
-                await self.sync_scheduled_events(guild)
+        guild = self.get_guild(self.guild_id)
 
-                self.startup_sync_complete = True
-        else:
-            print("WARNING: Server not found.")
-
+        if guild is None:
+            print(
+                f"WARNING: Server with ID {self.guild_id} not found. "
+                "Startup synchronization skipped."
+            )
+            return
+            
+        print(f"Connected to server: {guild.name}")
+        
+        self.startup_sync_complete = await self.sync_scheduled_events(guild)
+        
     async def on_scheduled_event_create(self, event):
         print(f"New event: {event.name}")
         print(f"Start: {event.start_time}")
@@ -78,10 +84,10 @@ class SignupBot(discord.Client):
                 "ERROR: Bot cannot retrieve scheduled events "
                 "Check its server permissions."
             )
-            return
+            return False
         except discord.HTTPException as error:
             print(f"ERROR fetching scheduled events: {error}")
-            return
+            return False
 
         upcoming_events = [
             event
@@ -93,9 +99,22 @@ class SignupBot(discord.Client):
 
         for event in upcoming_events:
             print(f"Checking event: {event.name}")
-            await create_signup_post(self, event)
 
-        print("Scheduled event synchronization completed.")
+            try:
+                await create_signup_post(self, event)
+            except discord.HTTPException as error:
+                print(f"ERROR creating signup for '{event.name}': {error}")
+                sync_success = False
+            except Exception as error:
+                print(f"UNEXPECTED ERROR processing '{event.name}': {error}")
+                sync_success = False
+
+        if sync_success:
+            print("Scheduled event synchronization completed.")
+        else:
+            print("Scheduled event synchronization completed with errors.")
+        
+        return sync_success
 
 
 if not TOKEN:

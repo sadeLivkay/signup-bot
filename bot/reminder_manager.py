@@ -11,12 +11,12 @@ from bot.reaction_manager import (
 
 from bot.event_manager import find_signup_channel
 
+from bot.config import REMINDER_INTERVAL_HOURS
 
 REMINDER_INTERVALS = {
-    "24h": timedelta(hours=24),
-    "2h": timedelta(hours=2)
+    key: timedelta(hours=hours)
+    for key, hours in REMINDER_INTERVAL_HOURS.items()
 }
-
 
 async def find_reminder_message(channel, event_id: str):
     marker = f"signup-reminder-event-id:{event_id}"
