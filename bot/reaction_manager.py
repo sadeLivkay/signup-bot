@@ -52,7 +52,7 @@ def create_storage_content(event_id: str, participants: dict) -> str:
         f"signup-data-event-id:{event_id}"
         f"|a:{','.join(map(str, participants['available']))}"
         f"|u:{','.join(map(str, participants['unavailable']))}"
-        f"|b:{','.join(map(str, participants['bench']))}"
+        f"|b:{','.join(map(str, participants['backup']))}"
     )
 
 
@@ -66,13 +66,13 @@ def parse_storage_content(content: str):
     participants = {
         "available": [],
         "unavailable": [],
-        "bench": [],
+        "backup": [],
     }
 
     key_mapping = {
         "a": "available",
         "u": "unavailable",
-        "b": "bench",
+        "b": "backup",
     }
 
     for part in parts[1:]:
@@ -156,13 +156,13 @@ def parse_signup_data(footer_text: str):
     participants = {
         "available": [],
         "unavailable": [],
-        "bench": [],
+        "backup": [],
     }
 
     key_mapping = {
         "a": "available",
         "u": "unavailable",
-        "b": "bench",
+        "b": "backup",
     }
 
     for part in parts[1:]:
@@ -192,7 +192,7 @@ def create_signup_footer(event_id: str, participants: dict) -> str:
         f"signup-event-id:{event_id}"
         f"|a:{','.join(map(str, participants['available']))}"
         f"|u:{','.join(map(str, participants['unavailable']))}"
-        f"|b:{','.join(map(str, participants['bench']))}"
+        f"|b:{','.join(map(str, participants['backup']))}"
     )
 
 
@@ -429,7 +429,7 @@ class SignupView(discord.ui.View):
     # Status selection buttons
 
     @discord.ui.button(
-        label="🟢 Available",
+        label="✅ Available",
         style=discord.ButtonStyle.success,
         custom_id="signup:select:available",
         row=0,
@@ -442,7 +442,7 @@ class SignupView(discord.ui.View):
         await self.select_status(interaction, "available")
 
     @discord.ui.button(
-        label="🔴 Unavailable",
+        label="❌ Unavailable",
         style=discord.ButtonStyle.danger,
         custom_id="signup:select:unavailable",
         row=0,
@@ -455,17 +455,17 @@ class SignupView(discord.ui.View):
         await self.select_status(interaction, "unavailable")
 
     @discord.ui.button(
-        label="🟡 Bench",
+        label="🔄 Backup",
         style=discord.ButtonStyle.secondary,
-        custom_id="signup:select:bench",
+        custom_id="signup:select:backup",
         row=0,
     )
-    async def bench_button(
+    async def backup_button(
         self,
         interaction: discord.Interaction,
         button: discord.ui.Button,
     ):
-        await self.select_status(interaction, "bench")
+        await self.select_status(interaction, "backup")
 
     @discord.ui.button(
         label="View Available",
@@ -494,14 +494,14 @@ class SignupView(discord.ui.View):
         await self.show_participants(interaction, "unavailable")
 
     @discord.ui.button(
-        label="View Bench",
+        label="View Backup",
         style=discord.ButtonStyle.secondary,
-        custom_id="signup:list:bench",
+        custom_id="signup:list:backup",
         row=1,
     )
-    async def view_bench_button(
+    async def view_backup_button(
         self,
         interaction: discord.Interaction,
         button: discord.ui.Button,
     ):
-        await self.show_participants(interaction, "bench")
+        await self.show_participants(interaction, "backup")

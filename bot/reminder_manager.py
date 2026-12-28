@@ -3,10 +3,9 @@ from discord.ext import tasks
 
 from datetime import timedelta
 
-from bot.reaction_manager import (
+from bot.signup.storage import (
     get_storage_channel,
     get_or_create_storage_message,
-    parse_storage_content
 )
 
 from bot.event_manager import find_signup_channel
@@ -129,11 +128,6 @@ async def send_event_reminder(bot, event, reminder_key: str):
         await get_or_create_storage_message(
             bot,
             event_id,
-            {
-                "available": [],
-                "unavailable": [],
-                "bench": []
-            }
         )
     )
 
@@ -144,7 +138,7 @@ async def send_event_reminder(bot, event, reminder_key: str):
     user_ids = sorted(
         set(
             participants["available"]
-            + participants["bench"]
+            + participants["backup"]
         )
     )
 
@@ -181,7 +175,7 @@ async def send_event_reminder(bot, event, reminder_key: str):
             f"<@{user_id}>" for user_id in user_ids
         )
     else:
-        mentions = "Nobody is currently signed up as Available or Bench."
+        mentions = "Nobody is currently signed up as Available or backup."
 
     content = (
         f"**{reminder_label}: {event.name}**\n"

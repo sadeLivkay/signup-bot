@@ -1,61 +1,14 @@
 import discord
 
-from bot.config import(
-    EVENT_CHANNELS,
-    FALLBACK_CHANNEL_ID
-)
+from bot.config import EVENT_CHANNELS, FALLBACK_CHANNEL_ID
 
-from bot.reaction_manager import (
-    SignupView,
-    delete_storage_message
-)
+from bot.signup.view import SignupView
+from bot.signup.storage import delete_storage_message
+from bot.signup.embed import create_event_embed
 
 from bot.event_manager import find_signup_channel
-
 from bot.reminder_manager import delete_reminder_data
 
-def create_event_embed(event):
-    start_timestamp = int(event.start_time.timestamp())
-
-    time_text = f"<t:{start_timestamp}:F>"
-
-    if event.end_time:
-        end_timestamp = int(event.end_time.timestamp())
-        time_text += f"\nUntil <t:{end_timestamp}:t>"
-
-    embed = discord.Embed(
-        title=event.name,
-        description="Select your availability using the buttons below.",
-        color=discord.Color.blue()
-    )
-
-    embed.add_field(
-        name="🟢 Available",
-        value="0",
-        inline=True
-    )
-    embed.add_field(
-        name="🔴 Unavailable",
-        value="0",
-        inline=True
-    )
-    embed.add_field(
-        name="🟡 Bench",
-        value="0",
-        inline=True
-    )
-
-    embed.add_field(
-        name="Date and time",
-        value=time_text,
-        inline=False
-    )
-
-    embed.set_footer(
-        text=f"signup-event-id:{event.id}|a:|u:|b:"
-    )
-
-    return embed
 
 async def find_existing_signup(channel, event_id, bot_user_id):
     marker = f"signup-event-id:{event_id}"
@@ -96,7 +49,7 @@ async def create_signup_post(bot, event):
 
     embed = create_event_embed(event)
 
-    message = await channel.send(
+    await channel.send(
         embed=embed,
         view=SignupView()
     )

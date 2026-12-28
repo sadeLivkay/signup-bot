@@ -26,17 +26,17 @@ REMINDER_INTERVAL_HOURS = {
 STATUS_INFO = {
     "available": {
         "label": "Available",
-        "emoji": "🟢",
+        "emoji": "✅",
         "style": "success"
     },
     "unavailable": {
         "label": "Unavailable",
-        "emoji": "🔴",
+        "emoji": "❌",
         "style": "danger"
     },
-    "bench": {
-        "label": "Bench",
-        "emoji": "🟡",
+    "backup": {
+        "label": "Backup",
+        "emoji": "🔄",
         "style": "secondary"
     }
 }

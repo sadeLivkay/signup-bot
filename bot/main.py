@@ -6,7 +6,7 @@ from bot.signup_manager import (
     create_signup_post,
     delete_signup_post
 )
-from bot.reaction_manager import SignupView
+from bot.signup.view import SignupView
 
 from bot.reminder_manager import start_reminder_scheduler
 
@@ -94,6 +94,8 @@ class SignupBot(discord.Client):
             for event in events
             if event.status == discord.EventStatus.scheduled
         ]
+
+        sync_success = True
 
         print(f"Found {len(upcoming_events)} upcoming scheduled events.")
 
