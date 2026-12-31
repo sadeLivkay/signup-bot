@@ -183,12 +183,22 @@ async def send_event_warning(bot, event, warning_key: str):
 
     role_mention = f"<@&{role_id}> " if role_id else ""
 
-    content = (
-        f"{role_mention}\n"
-        f"‼️⚠️ **Event without hosts!** ⚠️‼️\n"
-        f"Event: [**{event.name}**]({event.url})\n"
-        f"Start: <t:{timestamp}:s> (<t:{timestamp}:R>)"
-    )
+    signup_url = await get_signup_post_url(bot, event)
+
+    if signup_url:
+        content = (
+            f"{role_mention}\n"
+            f"‼️⚠️ **Event without hosts!** ⚠️‼️\n"
+            f"Event: **{event.name}** - [**Open Signup**]({signup_url})\n"
+            f"Start: <t:{timestamp}:s> (<t:{timestamp}:R>)"
+        )
+    else:
+        content = (
+            f"{role_mention} \n"
+            f"‼️⚠️ **Event without hosts!** ⚠️‼️\n"
+            f"Event: **{event.name}** \n"
+            f"Start: <t:{timestamp}:s> (<t:{timestamp}:R>)"
+        )
 
     allowed_mentions = discord.AllowedMentions(
         roles=bool(role_id),
@@ -210,6 +220,30 @@ async def send_event_warning(bot, event, warning_key: str):
     )
 
     print(f"Sent {warning_key} warning for event: {event.name}")
+
+
+async def get_signup_post_url(bot, event):
+    channel_id = find_signup_channel(event.name)
+
+    channel = await get_text_channel(
+        bot,
+        channel_id,
+        purpose="signup channel",
+    )
+
+    if channel is None:
+        return None
+
+    marker = f"signup-event-id:{event.id}"
+
+    message = await find_bot_message(
+        channel,
+        marker,
+        embed_footer=True,
+    )
+
+    return message.jump_url if message else None
+
 
 @tasks.loop(minutes=1)
 async def warning_scheduler(bot):
