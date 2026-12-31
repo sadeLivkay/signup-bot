@@ -16,11 +16,67 @@ EVENT_CHANNELS = [
 
 FALLBACK_CHANNEL_ID = 1584220404543787239
 
+MENTOR_CHANNEL_ID = 1587302444042424430
+
+MOD_CHANNEL_ID = 1587268597250654248
+
+ADMIN_CHANNEL_ID = 1587302517866500216
+
 SIGNUP_DATA_CHANNEL_ID = 1584339531614785808
 
 REMINDER_INTERVAL_HOURS = {
     "24h": 24,
     "2h": 2
+}
+
+WARNING_INTERVAL_HOURS = {
+    "24h": 24,
+    "6h": 6,
+    "3h": 3,
+    "2h": 2,
+    "1h": 1,
+}
+
+ROLE_IDS = {
+    "Mentors": 1587284863248244847,
+    "Mods": 1587284918134898969,
+    "Admins": 1587284951819231474,
+    "CM": 1587285150193025075,
+    "Owner": 1587284973390528643
+}
+
+MENTOR_EVENT_KEYWORDS = (
+    "nesting",
+    "migration",
+)
+
+WARNING_ROUTING = {
+    "24h": {
+        "channel_id": None,
+        "role": None,
+    },
+    "6h": {
+        "mentor": {
+            "channel_id": MENTOR_CHANNEL_ID,
+            "role": "Mentors",
+        },
+        "default": {
+            "channel_id": MOD_CHANNEL_ID,
+            "role": "Mods",
+        },
+    },
+    "3h": {
+        "channel_id": ADMIN_CHANNEL_ID,
+        "role": "Admins",
+    },
+    "2h": {
+        "channel_id": ADMIN_CHANNEL_ID,
+        "role": "CM",
+    },
+    "1h": {
+        "channel_id": ADMIN_CHANNEL_ID,
+        "role": "Owner",
+    },
 }
 
 STATUS_INFO = {

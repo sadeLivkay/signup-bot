@@ -6,6 +6,7 @@ from bot.signup.embed import create_event_embed
 
 from bot.event_manager import find_signup_channel
 from bot.reminder_manager import delete_reminder_data
+from bot.warning_manager import delete_warning_data
 from bot.discord_utils import get_text_channel, find_bot_message
 
 
@@ -79,7 +80,8 @@ async def delete_signup_post(bot, event):
             )
             break
 
-    await delete_storage_message(bot, str(event.id))
+    await delete_warning_data(bot, str(event.id))
     await delete_reminder_data(bot, str(event.id))
+    await delete_storage_message(bot, str(event.id))
 
     print(f"Finished cleanup for event: {event.name}")

@@ -9,6 +9,7 @@ from bot.signup_manager import (
 from bot.signup.view import SignupView
 from bot.reminder_manager import start_reminder_scheduler
 from bot.config import GUILD_ID
+from bot.warning_manager import start_warning_scheduler
 
 load_dotenv()
 
@@ -28,7 +29,10 @@ class SignupBot(discord.Client):
 
     async def setup_hook(self):
         self.add_view(SignupView())
+
         start_reminder_scheduler(self)
+        start_warning_scheduler(self)
+        
         print("Persistent signup buttons registered.")
         print("Bot setup completed.")
 
