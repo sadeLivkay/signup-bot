@@ -11,6 +11,11 @@ from bot.signup.embed import (
     update_signup_embed,
 )
 
+from bot.failsafe_manager import (
+    register_failsafe_withdrawal,
+    cancel_failsafe_withdrawal,
+)
+
 
 class SignupView(discord.ui.View):
     
@@ -77,6 +82,10 @@ class SignupView(discord.ui.View):
             user_id = interaction.user.id
             current_status = None
 
+            had_active_participants = bool(
+                participants["available"] or participants["backup"]
+            )
+
             for status, user_ids in participants.items():
                 if user_id in user_ids:
                     current_status = status
@@ -98,11 +107,31 @@ class SignupView(discord.ui.View):
                     f"**{STATUS_INFO[selected_status]['label']}**."
                 )
 
+            has_active_participants = bool(
+                participants["available"] or participants["backup"]
+            )
+
+            last_participant_withdrew = (
+                had_active_participants and not has_active_participants
+            )
+
             await update_storage_message(
                 storage_message,
                 event_id,
                 participants,
             )
+
+            if last_participant_withdrew:
+                await register_failsafe_withdrawal(
+                    interaction.client,
+                    event_id,
+                )
+
+            elif has_active_participants:
+                await cancel_failsafe_withdrawal(
+                    interaction.client,
+                    event_id,
+                )
 
             embed = interaction.message.embeds[0].copy()
             update_signup_embed(embed, event_id, participants)

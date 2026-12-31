@@ -21,13 +21,21 @@ WARNING_INTERVALS = {
 }
 
 
-def create_warning_content(event_id: str, sent: dict) -> str:
+def create_warning_content(
+    event_id: str,
+    sent: dict,
+    pending_withdrawal: int = 0,
+) -> str:
     intervals = "|".join(
         f"{key}:{int(sent[key])}"
         for key in WARNING_INTERVALS
     )
 
-    return f"signup-warning-event-id:{event_id}|{intervals}"
+    return (
+        f"signup-warning-event-id:{event_id}"
+        f"|{intervals}"
+        f"|withdrawal:{pending_withdrawal}"
+    )
 
 
 def parse_warning_content(content: str):
@@ -47,6 +55,8 @@ def parse_warning_content(content: str):
         for key in WARNING_INTERVALS
     }
 
+    pending_withdrawal = 0
+
     for part in parts[1:]:
         if ":" not in part:
             continue
@@ -56,7 +66,10 @@ def parse_warning_content(content: str):
         if key in sent:
             sent[key] = value == "1"
 
-    return event_id, sent
+        elif key == "withdrawal" and value.isdigit():
+            pending_withdrawal = int(value)
+
+    return event_id, sent, pending_withdrawal
 
 
 async def find_warning_message(channel, event_id: str):
@@ -72,9 +85,9 @@ async def get_or_create_warning_message(channel, event_id: str):
 
         if result is None:
             print(f"ERROR: Invalid warning tracking for event {event_id}.")
-            return None, None
+            return None, None, 0
 
-        return message, result[1]
+        return message, result[1], result[2]
 
     sent = {
         key: False
@@ -87,7 +100,7 @@ async def get_or_create_warning_message(channel, event_id: str):
 
     print(f"Created warning tracking for event {event_id}.")
 
-    return message, sent
+    return message, sent, 0
 
 
 async def update_warning_message(message, event_id: str, sent: dict):
@@ -152,7 +165,7 @@ async def send_event_warning(bot, event, warning_key: str):
     if storage_channel is None:
         return
 
-    warning_message, sent = await get_or_create_warning_message(
+    warning_message, sent, _ = await get_or_create_warning_message(
         storage_channel,
         str(event.id),
     )
@@ -248,6 +261,7 @@ async def get_signup_post_url(bot, event):
 @tasks.loop(minutes=1)
 async def warning_scheduler(bot):
     await bot.wait_until_ready()
+    from bot.failsafe_manager import process_failsafe_withdrawal
 
     guild = bot.get_guild(bot.guild_id)
 
@@ -281,6 +295,13 @@ async def warning_scheduler(bot):
                         f"ERROR sending {warning_key} warning "
                         f"for {event.name}: {error}"
                     )
+        try:
+            await process_failsafe_withdrawal(bot, event)
+        except Exception as error:
+            print(
+                f"ERROR processing failsafe withdrawal "
+                f"for {event.name}: {error}"
+            )
 
 
 def start_warning_scheduler(bot):

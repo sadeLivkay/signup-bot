@@ -37,6 +37,19 @@ WARNING_INTERVAL_HOURS = {
     "1h": 1,
 }
 
+FAILSAFE_GRACE_MINUTES = 5
+
+FAILSAFE_1_WINDOW_HOURS = {
+    "start": 6,
+    "end": 2,
+}
+
+FAILSAFE_1_WARNING_BUFFER_MINUTES = 30
+
+FAILSAFE_2_WINDOW_HOURS = 2
+
+FAILSAFE_2_WARNING_BUFFER_MINUTES = 10
+
 ROLE_IDS = {
     "Mentors": 1587284863248244847,
     "Mods": 1587284918134898969,
@@ -76,6 +89,23 @@ WARNING_ROUTING = {
     "1h": {
         "channel_id": ADMIN_CHANNEL_ID,
         "role": "Owner",
+    },
+    "failsafe_1": {
+        "mentor": {
+            "channel_id": MENTOR_CHANNEL_ID,
+            "role": "Mentors",
+        },
+        "default": {
+            "channel_id": MOD_CHANNEL_ID,
+            "role": "Mods",
+        },
+    },
+    "failsafe_2": {
+        "channel_id": ADMIN_CHANNEL_ID,
+        "roles": {
+            "before_1h": "CM",
+            "after_1h": "Owner",
+        },
     },
 }
 
